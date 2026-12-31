@@ -90,7 +90,7 @@ try {
 
     $currentStage = 'FFmpeg 최신 릴리스 조회'
     $ffmpegRelease = Invoke-RestMethod -Headers $headers -Uri 'https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest'
-    $ffmpegAsset = $ffmpegRelease.assets | Where-Object { $_.name -eq 'ffmpeg-master-latest-win64-lgpl.zip' } | Select-Object -First 1
+    $ffmpegAsset = $ffmpegRelease.assets | Where-Object { $_.name -match '^ffmpeg-N-.*-win64-lgpl\.zip$' -or $_.name -eq 'ffmpeg-master-latest-win64-lgpl.zip' } | Select-Object -First 1
     if (-not $ffmpegAsset) { throw 'BtbN 최신 Windows x64 LGPL FFmpeg ZIP을 찾지 못했습니다.' }
     $ffmpegUrl = $ffmpegAsset.browser_download_url
 

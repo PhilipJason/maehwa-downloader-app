@@ -3,7 +3,7 @@ use std::{fs, io, path::{Path, PathBuf}, process::Command, time::{SystemTime, UN
 use reqwest::blocking::Client;
 
 const YTDLP_URL: &str = "https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe";
-const FFMPEG_URL: &str = "https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip";
+const FFMPEG_RELEASE: &str = "https://api.github.com/repos/BtbN/FFmpeg-Builds/releases/latest";
 
 fn download(client: &Client, url: &str, dest: &Path) -> Result<(), String> {
     let mut response = client.get(url).send().map_err(|e| format!("도구 다운로드 요청 실패: {e}"))?;
@@ -48,7 +48,15 @@ pub fn install_with_proxy(data_dir: &Path, proxy: Option<&str>) -> Result<(Strin
         let ytdlp_download = work.join("yt-dlp.exe");
         let ffmpeg_archive = work.join("ffmpeg.zip");
         download(&client, YTDLP_URL, &ytdlp_download)?;
-        download(&client, FFMPEG_URL, &ffmpeg_archive)?;
+        let release: serde_json::Value = client.get(FFMPEG_RELEASE).send()
+            .and_then(|r| r.error_for_status()).map_err(|_| "FFmpeg 릴리스 조회 실패")?
+            .json().map_err(|_| "FFmpeg 릴리스 응답 오류")?;
+        let ffmpeg_url = release["assets"].as_array().and_then(|assets| assets.iter().find(|asset| {
+            let name = asset["name"].as_str().unwrap_or("");
+            (name.starts_with("ffmpeg-N-") && name.ends_with("-win64-lgpl.zip")) ||
+                name == "ffmpeg-master-latest-win64-lgpl.zip"
+        })).and_then(|asset| asset["browser_download_url"].as_str()).ok_or("Windows LGPL FFmpeg ZIP을 찾지 못했습니다.")?;
+        download(&client, ffmpeg_url, &ffmpeg_archive)?;
         let extracted = work.join("ffmpeg");
         fs::create_dir_all(&extracted).map_err(|e| e.to_string())?;
         let mut tar = Command::new("tar.exe");
@@ -70,7 +78,7 @@ pub fn install_with_proxy(data_dir: &Path, proxy: Option<&str>) -> Result<(Strin
         download(&client, &format!("https://raw.githubusercontent.com/yt-dlp/yt-dlp/{tag}/LICENSE"), &license_dir.join("yt-dlp-license.txt"))?;
         download(&client, &format!("https://raw.githubusercontent.com/yt-dlp/yt-dlp/{tag}/THIRD_PARTY_LICENSES.txt"), &license_dir.join("yt-dlp-third-party-licenses.txt"))?;
         if let Some(license) = find_file(&extracted, "LICENSE.txt") { let _ = fs::copy(license, license_dir.join("ffmpeg-license.txt")); }
-        let manifest = serde_json::json!({"ytDlpVersion": yt_dlp_version, "ytDlpSource": YTDLP_URL, "ffmpegVersion": ffmpeg_version, "ffmpegSource": FFMPEG_URL, "ffmpegBuildSource": "https://github.com/BtbN/FFmpeg-Builds", "ffmpegUpstreamSource": "https://github.com/FFmpeg/FFmpeg"});
+        let manifest = serde_json::json!({"ytDlpVersion": yt_dlp_version, "ytDlpSource": YTDLP_URL, "ffmpegVersion": ffmpeg_version, "ffmpegSource": ffmpeg_url, "ffmpegBuildSource": "https://github.com/BtbN/FFmpeg-Builds", "ffmpegUpstreamSource": "https://github.com/FFmpeg/FFmpeg"});
         fs::write(stage.join("manifest.json"), serde_json::to_vec_pretty(&manifest).map_err(|e| e.to_string())?).map_err(|e| format!("도구 버전 기록 저장 실패: {e}"))?;
         let destination = data_dir.join("bin");
         let backup = data_dir.join(format!("bin-backup-{stamp}"));
