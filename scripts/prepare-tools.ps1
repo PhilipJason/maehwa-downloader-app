@@ -120,7 +120,8 @@ try {
 
     $currentStage = 'FFmpeg ZIP 압축 해제'
     $ffmpegExtract = Join-Path $workRoot 'ffmpeg'
-    Expand-Archive -LiteralPath $ffmpegZip -DestinationPath $ffmpegExtract -Force
+    Add-Type -AssemblyName System.IO.Compression.FileSystem
+    [System.IO.Compression.ZipFile]::ExtractToDirectory($ffmpegZip, $ffmpegExtract)
     $ffmpeg = Get-ChildItem -LiteralPath $ffmpegExtract -Filter 'ffmpeg.exe' -File -Recurse | Select-Object -First 1
     $ffprobe = Get-ChildItem -LiteralPath $ffmpegExtract -Filter 'ffprobe.exe' -File -Recurse | Select-Object -First 1
     if (-not $ffmpeg -or -not $ffprobe) { throw '압축 해제된 FFmpeg 패키지에서 ffmpeg.exe 또는 ffprobe.exe를 찾지 못했습니다.' }
