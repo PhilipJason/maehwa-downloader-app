@@ -1,0 +1,9 @@
+﻿MAEHWA Downloader Desktop includes yt-dlp, FFmpeg, and FFprobe as separate executable programs.
+
+yt-dlp is distributed under the Unlicense. The release executable also includes third-party components; see the license files in licenses/.
+FFmpeg and FFprobe are sourced from the BtbN Windows x64 LGPL build; see the available upstream license files in licenses/.
+
+Exact versions and upstream release URLs are recorded in manifest.json. Upstream sources:
+https://github.com/yt-dlp/yt-dlp
+https://github.com/BtbN/FFmpeg-Builds
+https://ffmpeg.org/legal.html

@@ -1,0 +1,47 @@
+name: Publish Windows release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  publish:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+      - name: Verify version tag
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw package.json | ConvertFrom-Json).version
+          $tauriVersion = (Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          if ($env:GITHUB_REF_NAME -ne "v$version" -or $version -ne $tauriVersion) { throw 'Version mismatch' }
+      - run: npm ci
+      - name: Build signed NSIS installer
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          MAEHWA_YOUTUBE_API_KEY: ${{ secrets.MAEHWA_YOUTUBE_API_KEY }}
+        run: npm run tauri -- build --bundles nsis
+      - name: Create update manifest
+        shell: pwsh
+        run: ./scripts/create-update-manifest.ps1 -Tag $env:GITHUB_REF_NAME -Repository $env:GITHUB_REPOSITORY
+      - name: Publish release and updater assets
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $files = @(Get-ChildItem src-tauri/target/release/bundle/nsis -File | Where-Object { $_.Name -like '*-setup.exe' -or $_.Name -like '*-setup.exe.sig' -or $_.Name -eq 'latest.json' } | ForEach-Object { $_.FullName })
+          if ($files.Count -ne 3) { throw 'Missing release assets' }
+          gh release create $env:GITHUB_REF_NAME @files --verify-tag --title "MAEHWA Downloader $env:GITHUB_REF_NAME" --generate-notes
+          if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

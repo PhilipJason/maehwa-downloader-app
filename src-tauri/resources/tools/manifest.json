@@ -1,0 +1,28 @@
+﻿{
+    "builtAtUtc":  "2026-12-31T12:08:57.0227459Z",
+    "ytDlpRelease":  "2026.12.12",
+    "ffmpegRelease":  "latest",
+    "ffmpegSourceCommit":  "da8c815cd5",
+    "ffmpegSource":  "https://github.com/FFmpeg/FFmpeg/tree/da8c815cd5",
+    "ffmpegBuildSource":  "https://github.com/BtbN/FFmpeg-Builds",
+    "tools":  [
+                  {
+                      "name":  "yt-dlp",
+                      "version":  "2026.12.12",
+                      "source":  "https://github.com/yt-dlp/yt-dlp/releases/download/2026.12.12/yt-dlp.exe",
+                      "license":  "Unlicense; see licenses/yt-dlp-license.txt and licenses/yt-dlp-third-party-licenses.txt"
+                  },
+                  {
+                      "name":  "FFmpeg",
+                      "version":  "ffmpeg version N-131207-gda8c815cd5-20261230 Copyright (c) 2000-2026 the FFmpeg developers",
+                      "source":  "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip",
+                      "license":  "BtbN win64 LGPL build; see licenses/ffmpeg-*"
+                  },
+                  {
+                      "name":  "FFprobe",
+                      "version":  "ffprobe version N-131207-gda8c815cd5-20261230 Copyright (c) 2007-2026 the FFmpeg developers",
+                      "source":  "https://github.com/FFmpeg-Builds/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip",
+                      "license":  "BtbN win64 LGPL build; see licenses/ffmpeg-*"
+                  }
+              ]
+}
