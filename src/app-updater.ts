@@ -46,3 +46,13 @@ export function mountAppUpdate(host: HTMLElement) {
   };
   return ()=>{active=false;if(!installing)void discard()};
 }
+export async function checkForUpdateNotice(): Promise<string|null> {
+  try {
+    const settings=await invoke<{proxyEnabled:boolean;proxyUrl:string|null}>("get_app_settings");
+    const update=await check({timeout:15000,...(settings.proxyEnabled&&settings.proxyUrl?{proxy:settings.proxyUrl}:{})});
+    if(!update)return null;
+    const version=update.version;
+    await update.close();
+    return version;
+  } catch { return null; }
+}

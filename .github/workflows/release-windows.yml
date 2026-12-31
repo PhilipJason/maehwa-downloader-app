@@ -32,7 +32,11 @@ jobs:
         env:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           MAEHWA_YOUTUBE_API_KEY: ${{ secrets.MAEHWA_YOUTUBE_API_KEY }}
-        run: npm run tauri -- build --bundles nsis
+        shell: pwsh
+        run: |
+          if ([string]::IsNullOrWhiteSpace($env:TAURI_SIGNING_PRIVATE_KEY)) { throw "Set TAURI_SIGNING_PRIVATE_KEY in repository secrets." }
+          if ([string]::IsNullOrWhiteSpace($env:MAEHWA_YOUTUBE_API_KEY)) { throw "Set MAEHWA_YOUTUBE_API_KEY in repository secrets." }
+          npm run tauri -- build --bundles nsis
       - name: Create update manifest
         shell: pwsh
         run: ./scripts/create-update-manifest.ps1 -Tag $env:GITHUB_REF_NAME -Repository $env:GITHUB_REPOSITORY

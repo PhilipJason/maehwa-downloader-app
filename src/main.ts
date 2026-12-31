@@ -1,3 +1,4 @@
+import { checkForUpdateNotice } from "./app-updater";
 import { renderPage, type PageId } from "./pages";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
@@ -36,6 +37,7 @@ let downloadCleanup: (()=>void) | undefined;
 let queueRefresh: (()=>Promise<void>) | undefined;
 let queueCount: number | undefined;
 let pendingDownloadUrl = "";
+let availableAppVersion: string|null = null;
 
 function render() {
   downloadCleanup?.(); downloadCleanup = undefined; queueRefresh = undefined;
@@ -49,7 +51,7 @@ function render() {
     </aside>
     <main class="main-area"><header class="topbar"><div class="breadcrumbs"><span>MAEHWA</span><span class="crumb-sep">/</span><b>${active.label}</b></div><div class="top-actions"><span class="top-status"><i></i> 모든 시스템 대기 중</span><button class="icon-button" id="theme-toggle" aria-label="테마 전환">◐</button><button class="avatar small">M</button></div></header>
       <div class="page-wrap"><div class="page-heading"><div><div class="eyebrow">${active.group}</div><h1>${active.label}</h1><p>${pageDescription(current)}</p></div>${current === "downloads" ? '<button class="button secondary" data-action="add">＋ URL 추가</button>' : ""}</div><div id="page-content">${renderPage(current)}</div></div>
-      <footer class="statusbar"><span><i class="status-dot"></i> 로컬 모드</span><span>v0.1.3 <span class="footer-sep">·</span> 연결된 작업 없음</span></footer>
+      <footer class="statusbar"><span><i class="status-dot"></i> 로컬 모드</span><span>${availableAppVersion ? `<button class="text-button" data-action="app-update">새 버전 ${availableAppVersion} 확인</button> · ` : ""}v0.1.4 <span class="footer-sep">·</span> 연결된 작업 없음</span></footer>
     </main>
   </div>`;
   bind();
@@ -63,7 +65,7 @@ function bind() {
     const button=event.currentTarget as HTMLButtonElement; button.disabled=true;
     void persistTheme(theme === "dark" ? "light" : "dark").finally(()=>{button.disabled=false;});
   });
-  root.querySelectorAll<HTMLElement>("[data-action]").forEach((el) => el.addEventListener("click", () => { if (el.dataset.action === "add") { current = "downloads"; render(); root.querySelector<HTMLInputElement>("#download-url")?.focus(); } }));
+  root.querySelectorAll<HTMLElement>("[data-action]").forEach((el) => el.addEventListener("click", () => { if (el.dataset.action === "app-update") { current="settings";render();root.querySelector<HTMLButtonElement>('[data-pref-tab="about"]')?.click(); } if (el.dataset.action === "add") { current = "downloads"; render(); root.querySelector<HTMLInputElement>("#download-url")?.focus(); } }));
   const unifiedInput=root.querySelector<HTMLInputElement>("#search-input");
   unifiedInput?.addEventListener("input",()=>updateSearchInputMode(unifiedInput.value));
   if(unifiedInput) updateSearchInputMode(unifiedInput.value);
@@ -142,3 +144,17 @@ void invoke<AppSettings>("get_app_settings").then(settings=>{
     current=settings.startupPage as PageId;render();
   }
 }).catch(()=>undefined);
+
+if(import.meta.env.PROD) {
+  void checkForUpdateNotice().then(version=>{
+    if(!version)return;
+    availableAppVersion=version;
+    const footer=root.querySelector<HTMLElement>(".statusbar > span:last-child");
+    if(footer&&!footer.querySelector('[data-action="app-update"]')) {
+      const button=document.createElement("button");button.className="text-button";
+      button.textContent=`새 버전 ${version} 확인`;
+      button.onclick=()=>{current="settings";render();root.querySelector<HTMLButtonElement>('[data-pref-tab="about"]')?.click()};
+      footer.prepend(button,document.createTextNode(" · "));
+    }
+  });
+}
