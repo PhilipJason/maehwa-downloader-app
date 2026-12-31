@@ -4,11 +4,39 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#111213" />
-    <title>MAEHWA Downloader Desktop</title>
+    <title>Maehwa Downloader Desktop</title>
+    <style>
+      html, body { background:#111213; }
+      #startup-splash { position:fixed; inset:0; z-index:10000; display:grid; place-items:center; background:#111213; color:#e5e2de; font-family:"DM Sans","Noto Sans KR","Segoe UI",sans-serif; opacity:1; transition:opacity 220ms ease; }
+      #startup-splash.is-leaving { opacity:0; pointer-events:none; }
+      .splash-center { display:flex; flex-direction:column; align-items:center; text-align:center; transform:translateY(-10px); }
+      .splash-logo { width:clamp(92px,17vh,140px); height:clamp(92px,17vh,140px); object-fit:contain; animation:splash-in 420ms ease both; }
+      .splash-name { margin-top:22px; font-size:clamp(21px,3.1vh,26px); letter-spacing:-.7px; line-height:1.25; font-weight:400; color:#a5a09a; }
+      .splash-name strong { color:#e9e6e2; font-weight:700; }
+      .splash-loading { width:min(240px,65vw); margin-top:48px; }
+      .splash-track { height:2px; background:#30302f; overflow:hidden; position:relative; }
+      .splash-track::after { content:""; position:absolute; inset:0 auto 0 0; width:34%; background:#d99a83; animation:splash-progress 1.35s ease-in-out infinite; }
+      #splash-status { margin:13px 0 0; color:#85817c; font-size:12px; font-weight:500; }
+      .splash-footer { position:absolute; bottom:24px; left:0; right:0; text-align:center; font-size:9px; letter-spacing:1.5px; font-weight:600; color:#66635f; }
+      @keyframes splash-progress { 0% { transform:translateX(-110%); } 100% { transform:translateX(400%); } }
+      @keyframes splash-in { from { opacity:0; transform:translateY(5px); } to { opacity:1; transform:translateY(0); } }
+      @media (prefers-reduced-motion:reduce) { #startup-splash { transition:none; } .splash-logo,.splash-track::after { animation:none; } .splash-track::after { width:100%; } }
+    </style>
     <link rel="stylesheet" href="/src/styles.css" />
-    <script type="module" src="/src/main.ts" defer></script>
+    <script type="module" src="/src/main.ts"></script>
   </head>
   <body>
-    <div id="app"></div>
+    <div id="startup-splash" role="status" aria-live="polite" aria-label="Maehwa Downloader 시작 중">
+      <div class="splash-center">
+        <img class="splash-logo" src="/src/assets/maehwa-logo.png" alt="" />
+        <div class="splash-name"><strong>Maehwa</strong> Downloader</div>
+        <div class="splash-loading">
+          <div class="splash-track" aria-hidden="true"></div>
+          <p id="splash-status">앱을 준비하는 중</p>
+        </div>
+      </div>
+      <div class="splash-footer" aria-hidden="true">DESKTOP</div>
+    </div>
+    <div id="app" inert></div>
   </body>
 </html>

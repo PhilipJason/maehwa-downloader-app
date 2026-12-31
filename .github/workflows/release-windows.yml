@@ -47,5 +47,5 @@ jobs:
         run: |
           $files = @(Get-ChildItem src-tauri/target/release/bundle/nsis -File | Where-Object { $_.Name -like '*-setup.exe' -or $_.Name -like '*-setup.exe.sig' -or $_.Name -eq 'latest.json' } | ForEach-Object { $_.FullName })
           if ($files.Count -ne 3) { throw 'Missing release assets' }
-          gh release create $env:GITHUB_REF_NAME @files --verify-tag --title "MAEHWA Downloader $env:GITHUB_REF_NAME" --generate-notes
+          gh release create $env:GITHUB_REF_NAME @files --verify-tag --title "Maehwa Downloader $env:GITHUB_REF_NAME" --generate-notes
           if ($LASTEXITCODE -ne 0) { throw 'Release publication failed' }

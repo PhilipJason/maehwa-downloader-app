@@ -125,13 +125,9 @@ yt-dlp · 구성 요소|yt-dlp dependencies
 yt-dlp 실행 파일 경로|yt-dlp executable path
 FFmpeg 실행 파일 경로|FFmpeg executable path
 설정 저장|Save settings
-로컬 엔진|Local engine
-연결 준비 중|Preparing connection
-미연결|Disconnected
 내 라이브러리|My library
 개인 공간|Personal space
 더 보기|More
-모든 시스템 대기 중|Systems idle
 로컬 모드|Local mode
 검색어를 입력해 주세요.|Enter a search term.
 검색 결과가 없습니다|No search results

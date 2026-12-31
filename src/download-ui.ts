@@ -1,3 +1,4 @@
+import { toast } from "./toast";
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 
@@ -58,8 +59,8 @@ async function openPath(path:string, folder:boolean) {
   await invoke("open_download_path",{path:folder ? parentPath(path) : path});
 }
 function notice(host:HTMLElement, text:string, error = false) {
-  host.textContent = text;
-  host.classList.toggle("error",error);
+  host.textContent = "";
+  if (text) toast(text,error?"error":"success");
 }
 function meta(type:string|null, format:string|null, resolution:string|null) {
   const quality = !resolution ? "" : type === "audio"

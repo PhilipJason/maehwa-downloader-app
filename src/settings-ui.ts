@@ -1,3 +1,6 @@
+import { toast } from "./toast";
+import { ACCENTS, applyAccent, defaultAccent } from "./accent";
+import { enhanceDropdowns } from "./dropdowns";
 import { mountAppUpdate } from "./app-updater";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -5,7 +8,7 @@ export type AppSettings = {
   downloadPath: string | null; ytdlpPath: string | null; ffmpegPath: string | null;
   defaultVideoFormat: string; defaultResolution: string; concurrentDownloads: number;
   theme: string; notificationsEnabled: boolean; proxyEnabled: boolean; proxyUrl: string | null;
-  language: string; startupPage: string; filenameMode: string;
+  language: string; startupPage: string; filenameMode: string; accentColor: string;
 };
 type ToolStatus = { status: "ready" | "missing" | "error"; executablePath: string | null; version: string | null; error: string | null };
 type SystemInfo = { os: string; arch: string; appDataDir: string };
@@ -20,13 +23,16 @@ export function renderSettingsPage() {
   <div class="pref-content"><form id="preferences-form">
   ${section("general","일반 설정",
     field("테마","앱의 색상 테마를 선택합니다.",select("pref-theme",[["dark","다크"],["light","라이트"],["system","시스템 설정 따르기"]]))+
+    field("강조 색상","선택한 색을 메뉴, 아이콘과 스크롤바에 적용합니다.",
+      `<div class="accent-palette" role="group" aria-label="강조 색상 선택">${ACCENTS.map(([name,color])=>
+        `<button type="button" class="accent-swatch" data-accent="${color}" style="--swatch:${color}" title="${name}" aria-label="${name} 강조 색상" aria-pressed="false"></button>`).join("")}</div>`)+
     field("언어","인터페이스 표시 언어입니다.",select("pref-language",[["ko","한국어"],["en","English"]]))+
     field("시작 화면","앱 실행 시 표시할 페이지입니다.",select("pref-startup",[["dashboard","대시보드"],["search","검색"],["downloads","다운로드"],["settings","설정"]])))}
   ${section("download","다운로드 설정",
     field("기본 저장 폴더","비워 두면 Windows 다운로드 폴더를 사용합니다.",input("pref-path","기본 다운로드 폴더"))+
     field("동시 다운로드","실행 중인 작업을 포함한 최대 동시 작업 수입니다.",select("pref-concurrency",Array.from({length:8},(_,i)=>[String(i+1),`${i+1}개`])) )+
     field("기본 영상 형식","새 다운로드 폼에 적용됩니다.",select("pref-format",[["mp4","MP4"],["webm","WebM"]]))+
-    field("기본 화질","새 다운로드의 최대 해상도입니다.",select("pref-resolution",[["best","최고 화질"],["1080","1080p"],["720","720p"],["480","480p"]]))+
+    field("기본 화질","새 다운로드의 최대 해상도입니다.",select("pref-resolution",[["best","최고 화질"],["2160","4K (2160p)"],["1440","1440p"],["1080","1080p"],["720","720p"],["480","480p"]]))+
     field("자동 파일명","직접 파일명을 입력하지 않은 경우 적용됩니다.",select("pref-filename",[["title_id","제목과 동영상 ID"],["title","제목만"],["id","동영상 ID만"]])) )}
   ${section("tools","로컬 도구",
     `<p class="pref-note">경로를 비우면 앱 전용 도구 또는 PATH에서 검색합니다. FFprobe는 FFmpeg와 같은 폴더에서 확인합니다.</p>
@@ -58,23 +64,42 @@ export function mountSettings(host: HTMLElement, onSaved: (s: AppSettings)=>void
   const el = <T extends HTMLElement>(id: string) => host.querySelector<T>(`#${id}`)!;
   const value = (id: string) => el<HTMLInputElement | HTMLSelectElement>(id).value.trim();
   const set = (id: string, v: string | null) => { el<HTMLInputElement | HTMLSelectElement>(id).value = v ?? ""; };
-  const feedback = (text: string, error = false) => { if (!active) return; const node=el("pref-feedback"); node.textContent=text; node.classList.toggle("error",error); };
+  const selectAccent=(color:string)=>host.querySelectorAll<HTMLButtonElement>("[data-accent]").forEach(button=>
+    button.setAttribute("aria-pressed",String(button.dataset.accent===color)));
+  const feedback = (text: string, error = false) => { if (!active) return; const node=el("pref-feedback"); node.textContent=""; if(text)toast(text,error?"error":text.includes("중…")?"info":"success"); };
   const busy = async (button: HTMLButtonElement, action: ()=>Promise<void>) => {
     if(button.disabled)return; button.disabled=true;
     try { await action(); } catch(error) { feedback(String(error),true); } finally { button.disabled=false; }
   };
   const fill = (s: AppSettings) => {
+    selectAccent(s.accentColor??defaultAccent);
     for (const [id,v] of Object.entries({"pref-theme":s.theme,"pref-language":s.language,"pref-startup":s.startupPage,
       "pref-path":s.downloadPath,"pref-concurrency":String(s.concurrentDownloads),"pref-format":s.defaultVideoFormat,
       "pref-resolution":s.defaultResolution,"pref-filename":s.filenameMode,"pref-ytdlp":s.ytdlpPath,
       "pref-ffmpeg":s.ffmpegPath,"pref-proxy":s.proxyUrl})) set(id,v);
     el<HTMLInputElement>("pref-proxy-enabled").checked=s.proxyEnabled;
+    enhanceDropdowns(host);
   };
+  let accentSaving=false;
+  host.querySelectorAll<HTMLButtonElement>("[data-accent]").forEach(button=>button.addEventListener("click",async()=>{
+    const color=button.dataset.accent!;
+    if(accentSaving||button.getAttribute("aria-pressed")==="true")return;
+    accentSaving=true;
+    let previous=defaultAccent as string;
+    try{
+      const settings=await invoke<AppSettings>("get_app_settings");
+      previous=settings.accentColor??defaultAccent;
+      applyAccent(color);selectAccent(color);
+      const next={...settings,accentColor:color};
+      await invoke("save_app_settings",{settings:next});onSaved(next);
+    }catch(error){applyAccent(previous);selectAccent(previous);toast(String(error),"error")}
+    finally{accentSaving=false}
+  }));
   const checkTools = async () => {
     await Promise.all((["ytdlp","ffmpeg","ffprobe"] as const).map(async name => {
       const node=el(`pref-${name}-status`); node.textContent="확인 중";
       try { const t=await invoke<ToolStatus>(`check_${name}`); if(active) { const badge=document.createElement("span"); badge.textContent=t.status==="ready"?"정상":t.status==="missing"?"설치되지 않음":"실행 오류"; const detail=document.createElement("span"); detail.dataset.noTranslate=""; detail.textContent=` · ${t.version??t.error??""} · ${t.executablePath??""}`; node.replaceChildren(badge,detail); } }
-      catch(error) { if(active) node.textContent=String(error); }
+      catch(error) { if(active) {node.textContent="확인 실패";toast(String(error),"error");} }
     }));
   };
   host.querySelectorAll<HTMLButtonElement>("[data-pref-tab]").forEach(button=>button.addEventListener("click",()=>{

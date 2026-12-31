@@ -38,11 +38,41 @@ async fn response_error(response:reqwest::Response)->String {
 }
 fn to_video(item:VideoItem)->Video { let thumbnail=item.snippet.thumbnails.high.or(item.snippet.thumbnails.medium).or(item.snippet.thumbnails.default).map(|t|t.url); Video{id:item.id,title:item.snippet.title,channel_title:item.snippet.channel_title,published_at:item.snippet.published_at,description:item.snippet.description,thumbnail_url:thumbnail,duration:item.content_details.duration.unwrap_or_default(),view_count:item.statistics.view_count.and_then(|s|s.parse().ok()).unwrap_or(0)} }
 
+#[derive(Debug, Default, Deserialize)]
+#[serde(rename_all = "camelCase", default)]
+pub struct SearchFilters {
+    pub duration: Option<String>,
+    pub captions: Option<bool>,
+    pub published_after: Option<String>,
+    pub limit: Option<u8>,
+}
+
+#[cfg(test)]
 pub async fn search(query:&str,order:&str,max_results:u8,proxy:Option<&str>)->Result<Vec<Video>,String> {
+    search_with_filters(query, order, max_results, proxy, &SearchFilters::default()).await
+}
+
+pub async fn search_with_filters(query:&str,order:&str,max_results:u8,proxy:Option<&str>,filters:&SearchFilters)->Result<Vec<Video>,String> {
     let query=query.trim(); if query.is_empty() || query.chars().count()>200 { return Err("검색어는 1~200자여야 합니다.".into()); }
     if !["relevance","viewCount","date"].contains(&order) { return Err("지원하지 않는 정렬 기준입니다.".into()); }
     let key=api_key()?; let http=client(proxy)?;
-    let response=http.get(format!("{API_ROOT}/search")).query(&[("part","snippet"),("type","video"),("q",query),("order",order),("maxResults",&max_results.clamp(1,25).to_string()),("key",&key)]).send().await.map_err(|_|"YouTube에 연결할 수 없습니다. 네트워크 연결을 확인하세요.".to_string())?;
+    let mut params = vec![
+        ("part", "snippet".to_owned()), ("type", "video".to_owned()),
+        ("q", query.to_owned()), ("order", order.to_owned()),
+        ("maxResults", max_results.clamp(1,25).to_string()), ("key", key.clone()),
+    ];
+    if let Some(duration) = filters.duration.as_deref() {
+        if !["short", "medium", "long"].contains(&duration) { return Err("지원하지 않는 영상 길이 필터입니다.".into()); }
+        params.push(("videoDuration", duration.to_owned()));
+    }
+    if filters.captions == Some(true) { params.push(("videoCaption", "closedCaption".into())); }
+    if let Some(date) = filters.published_after.as_deref() {
+        if date.len() != 24 || !date.ends_with('Z') || !date.bytes().all(|c| c.is_ascii_digit() || b"-:T.Z".contains(&c)) {
+            return Err("업로드 날짜 필터 형식이 올바르지 않습니다.".into());
+        }
+        params.push(("publishedAfter", date.to_owned()));
+    }
+    let response=http.get(format!("{API_ROOT}/search")).query(&params).send().await.map_err(|_|"YouTube에 연결할 수 없습니다. 네트워크 연결을 확인하세요.".to_string())?;
     if !response.status().is_success(){return Err(response_error(response).await)}
     let search:SearchResponse=response.json().await.map_err(|_|"YouTube 검색 응답을 해석하지 못했습니다.".to_string())?;
     let ids=search.items.into_iter().filter_map(|item|item.id.video_id).collect::<Vec<_>>(); if ids.is_empty(){return Ok(vec![])}

@@ -7,15 +7,20 @@ pub struct AppSettings {
     pub default_video_format: String, pub default_resolution: String, pub concurrent_downloads: u8,
     pub theme: String, pub notifications_enabled: bool, pub proxy_enabled: bool,
     pub proxy_url: Option<String>, pub language: String, pub startup_page: String, pub filename_mode: String,
+    pub accent_color: String,
 }
 impl Default for AppSettings {
     fn default() -> Self { Self { download_path: None, ytdlp_path: None, ffmpeg_path: None,
         default_video_format: "mp4".into(), default_resolution: "best".into(), concurrent_downloads: 2,
         theme: "dark".into(), notifications_enabled: true, proxy_enabled: false, proxy_url: None,
-        language: "ko".into(), startup_page: "dashboard".into(), filename_mode: "title_id".into() } }
+        language: "ko".into(), startup_page: "dashboard".into(), filename_mode: "title_id".into(),
+        accent_color: "#d5aa83".into() } }
 }
 impl AppSettings {
     pub fn validate(&self) -> Result<(), String> {
+        if !["#d5aa83","#91b397","#83a9cf","#ad96cf","#d28fa5","#75b8aa","#e5484d","#4169e1","#8b5cf6","#ffffff"].contains(&self.accent_color.as_str()) {
+            return Err("강조 색상 값이 올바르지 않습니다.".into());
+        }
         if !(1..=8).contains(&self.concurrent_downloads) { return Err("동시 다운로드 개수는 1~8이어야 합니다.".into()); }
         for (value, allowed, label) in [
             (&self.theme, &["dark","light","system"][..], "테마"),
@@ -23,7 +28,7 @@ impl AppSettings {
             (&self.startup_page, &["dashboard","search","downloads","settings"][..], "시작 화면"),
             (&self.filename_mode, &["title_id","title","id"][..], "파일명"),
             (&self.default_video_format, &["mp4","webm"][..], "영상 형식"),
-            (&self.default_resolution, &["best","1080","720","480"][..], "해상도"),
+            (&self.default_resolution, &["best","2160","1440","1080","720","480"][..], "해상도"),
         ] {
             if !allowed.contains(&value.as_str()) { return Err(format!("{label} 값이 올바르지 않습니다.")); }
         }

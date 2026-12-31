@@ -1,3 +1,4 @@
+import { toast } from "./toast";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -9,7 +10,7 @@ export function mountAppUpdate(host: HTMLElement) {
   let available:Update|null=null;
   let active=true;
   let installing=false;
-  const show=(text:string,error=false)=>{if(active){message.textContent=text;message.classList.toggle("error",error)}};
+  const show=(text:string,error=false)=>{if(active){message.textContent=text;message.classList.toggle("error",error);if(error || (!text.includes("중…") && !text.includes("%") && !text.includes(" KB")))toast(text,error?"error":"info")}};
   const discard=async()=>{const old=available;available=null;if(old)await old.close().catch(()=>undefined)};
   checkButton.onclick=async()=>{
     if(checkButton.disabled)return;

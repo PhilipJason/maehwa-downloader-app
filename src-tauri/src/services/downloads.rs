@@ -37,7 +37,7 @@ fn validate_request(request: &DownloadRequest) -> Result<(), String> {
     if !formats.contains(&request.format.as_str()) {
         return Err("선택한 파일 형식을 지원하지 않습니다.".into());
     }
-    if !["best", "1080", "720", "480"].contains(&request.resolution.as_str()) {
+    if !["best", "2160", "1440", "1080", "720", "480"].contains(&request.resolution.as_str()) {
         return Err("지원하지 않는 해상도입니다.".into());
     }
     if !["0", "320K", "192K", "128K"].contains(&request.audio_quality.as_str()) {
@@ -166,6 +166,9 @@ fn output_template(request: &DownloadRequest, video_id: &str) -> String {
 fn video_format_selector(format: &str, resolution: &str) -> String {
     let height = if resolution == "best" { String::new() } else { format!("[height<={resolution}]") };
     match format {
+        // High-resolution streams may use VP9 or AV1. FFmpeg can mux them into MP4.
+        "mp4" if matches!(resolution, "best" | "2160" | "1440") =>
+            format!("bestvideo{height}+bestaudio[ext=m4a]/bestvideo{height}+bestaudio/best{height}[ext=mp4]"),
         // Prefer H.264 video with AAC audio for broad MP4 player compatibility.
         "mp4" => format!("bestvideo{height}[ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best{height}[ext=mp4][acodec^=mp4a]"),
         // Keep WebM video and audio in WebM-compatible containers/codecs.
@@ -860,7 +863,8 @@ mod tests {
 
     #[test]
     fn video_format_selection_matches_container_and_prefers_compatible_mp4_codecs() {
-        assert_eq!(video_format_selector("mp4", "best"), "bestvideo[ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best[ext=mp4][acodec^=mp4a]");
+        assert_eq!(video_format_selector("mp4", "best"), "bestvideo+bestaudio[ext=m4a]/bestvideo+bestaudio/best[ext=mp4]");
+        assert_eq!(video_format_selector("mp4", "2160"), "bestvideo[height<=2160]+bestaudio[ext=m4a]/bestvideo[height<=2160]+bestaudio/best[height<=2160][ext=mp4]");
         assert_eq!(video_format_selector("mp4", "720"), "bestvideo[height<=720][ext=mp4][vcodec^=avc1]+bestaudio[ext=m4a]/best[height<=720][ext=mp4][acodec^=mp4a]");
         assert_eq!(video_format_selector("webm", "1080"), "bestvideo[height<=1080][ext=webm]+bestaudio[ext=webm]/best[height<=1080][ext=webm]");
     }
