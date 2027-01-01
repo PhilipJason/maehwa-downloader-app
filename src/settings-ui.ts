@@ -1,4 +1,6 @@
 import { toast } from "./toast";
+import { folderPickerButtons, mountFolderPicker } from "./folder-picker";
+import { confirmDialog } from "./confirm-dialog";
 import { ACCENTS, applyAccent, defaultAccent } from "./accent";
 import { enhanceDropdowns } from "./dropdowns";
 import { mountAppUpdate } from "./app-updater";
@@ -29,7 +31,7 @@ export function renderSettingsPage() {
     field("언어","인터페이스 표시 언어입니다.",select("pref-language",[["ko","한국어"],["en","English"]]))+
     field("시작 화면","앱 실행 시 표시할 페이지입니다.",select("pref-startup",[["dashboard","대시보드"],["search","검색"],["downloads","다운로드"],["settings","설정"]])))}
   ${section("download","다운로드 설정",
-    field("기본 저장 폴더","비워 두면 Windows 다운로드 폴더를 사용합니다.",input("pref-path","기본 다운로드 폴더"))+
+    field("기본 저장 폴더","비워 두면 Windows 다운로드 폴더를 사용합니다.",`<div class="folder-picker">${input("pref-path","기본 다운로드 폴더")}${folderPickerButtons}</div>`)+
     field("동시 다운로드","실행 중인 작업을 포함한 최대 동시 작업 수입니다.",select("pref-concurrency",Array.from({length:8},(_,i)=>[String(i+1),`${i+1}개`])) )+
     field("기본 영상 형식","새 다운로드 폼에 적용됩니다.",select("pref-format",[["mp4","MP4"],["webm","WebM"]]))+
     field("기본 화질","새 다운로드의 최대 해상도입니다.",select("pref-resolution",[["best","최고 화질"],["2160","4K (2160p)"],["1440","1440p"],["1080","1080p"],["720","720p"],["480","480p"]]))+
@@ -59,11 +61,16 @@ export function renderSettingsPage() {
 }
 
 export function mountSettings(host: HTMLElement, onSaved: (s: AppSettings)=>void, openHistory: ()=>void) {
+  mountFolderPicker(host,"pref-path");
   let active = true;
   const cleanupUpdater=mountAppUpdate(host);
   const el = <T extends HTMLElement>(id: string) => host.querySelector<T>(`#${id}`)!;
   const value = (id: string) => el<HTMLInputElement | HTMLSelectElement>(id).value.trim();
-  const set = (id: string, v: string | null) => { el<HTMLInputElement | HTMLSelectElement>(id).value = v ?? ""; };
+  const set = (id: string, v: string | null) => {
+    const input=el<HTMLInputElement | HTMLSelectElement>(id);
+    input.value=v??"";
+    if(id==="pref-path")input.dispatchEvent(new Event("input",{bubbles:true}));
+  };
   const selectAccent=(color:string)=>host.querySelectorAll<HTMLButtonElement>("[data-accent]").forEach(button=>
     button.setAttribute("aria-pressed",String(button.dataset.accent===color)));
   const feedback = (text: string, error = false) => { if (!active) return; const node=el("pref-feedback"); node.textContent=""; if(text)toast(text,error?"error":text.includes("중…")?"info":"success"); };
@@ -130,9 +137,15 @@ export function mountSettings(host: HTMLElement, onSaved: (s: AppSettings)=>void
     const r=await invoke<{connected:boolean;elapsedMs:number;message:string}>("check_network");
     feedback(`${r.message} (${r.elapsedMs} ms)`,!r.connected);
   });
-  el<HTMLButtonElement>("pref-clear").onclick=event=>{
-    if(!window.confirm("다운로드 기록을 모두 삭제할까요? 실제 파일은 유지됩니다."))return;
-    void busy(event.currentTarget as HTMLButtonElement,async()=>{const count=await invoke<number>("clear_download_history");feedback(`${count}개 기록을 삭제했습니다.`);});
+  el<HTMLButtonElement>("pref-clear").onclick=async event=>{
+    const button=event.currentTarget as HTMLButtonElement;
+    if(!await confirmDialog({
+      title:"다운로드 기록 삭제",
+      message:"다운로드 기록을 모두 삭제합니다. 저장된 파일은 유지됩니다.",
+      confirmLabel:"기록 삭제",
+      danger:true
+    }))return;
+    void busy(button,async()=>{const count=await invoke<number>("clear_download_history");feedback(`${count}개 기록을 삭제했습니다.`);});
   };
   el<HTMLButtonElement>("pref-license-open").onclick=event=>void busy(event.currentTarget as HTMLButtonElement,async()=>{
     const text=await invoke<string>("get_license_text",{name:value("pref-license")});

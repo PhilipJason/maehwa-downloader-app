@@ -1,4 +1,5 @@
 import { toast } from "./toast";
+import { confirmDialog } from "./confirm-dialog";
 import { check, type Update } from "@tauri-apps/plugin-updater";
 import { invoke } from "@tauri-apps/api/core";
 
@@ -32,7 +33,11 @@ export function mountAppUpdate(host: HTMLElement) {
       const queue=await invoke<{status:string}[]>("get_download_queue");
       if(queue.some(t=>["queued","preparing","downloading"].includes(t.status))){show("다운로드 작업이 끝난 후 업데이트하세요.",true);return}
     } catch {show("다운로드 상태를 확인할 수 없습니다.",true);return}
-    if(!window.confirm("업데이트를 설치할까요? 앱이 종료되고 설치가 시작됩니다."))return;
+    if(!await confirmDialog({
+      title:"업데이트 설치",
+      message:"앱이 종료되고 새 버전 설치가 시작됩니다.",
+      confirmLabel:"설치"
+    }))return;
     installing=true;checkButton.disabled=true;installButton.disabled=true;
     let total:number|undefined;let received=0;
     try {

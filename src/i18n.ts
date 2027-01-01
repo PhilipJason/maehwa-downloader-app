@@ -1,6 +1,15 @@
 // Static interface strings. User-provided titles and paths are left untouched.
 const dictionary: Record<string,string> = Object.fromEntries(`
 대시보드|Dashboard
+찾아보기|Browse
+기본값|Default
+업데이트 설치|Install update
+앱이 종료되고 새 버전 설치가 시작됩니다.|The app will close and installation of the new version will begin.
+설치|Install
+취소|Cancel
+다운로드 기록 삭제|Delete download history
+다운로드 기록을 모두 삭제합니다. 저장된 파일은 유지됩니다.|Delete all download history. Saved files will be kept.
+기록 삭제|Delete history
 검색|Search
 다운로드|Downloads
 기록|History

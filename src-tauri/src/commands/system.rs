@@ -1,8 +1,8 @@
 use serde::Serialize;
 use tauri::{AppHandle, State};
 use crate::AppState;
-#[derive(Serialize)] #[serde(rename_all="camelCase")] pub struct SystemInfo { os: String, arch: String, app_data_dir: String }
-#[tauri::command] pub fn get_system_info(app: AppHandle, state: State<'_, AppState>) -> Result<SystemInfo, String> { let info = SystemInfo { os: format!("{} {}", std::env::consts::OS, os_version()), arch: std::env::consts::ARCH.into(), app_data_dir: state.data_dir.to_string_lossy().into_owned() }; let _ = app; Ok(info) }
+#[derive(Serialize)] #[serde(rename_all="camelCase")] pub struct SystemInfo { os: String, arch: String, app_data_dir: String, download_dir: Option<String> }
+#[tauri::command] pub fn get_system_info(app: AppHandle, state: State<'_, AppState>) -> Result<SystemInfo, String> { let info = SystemInfo { os: format!("{} {}", std::env::consts::OS, os_version()), arch: std::env::consts::ARCH.into(), app_data_dir: state.data_dir.to_string_lossy().into_owned(), download_dir: dirs::download_dir().map(|p|p.to_string_lossy().into_owned()) }; let _ = app; Ok(info) }
 fn os_version() -> String { if cfg!(windows) { "Windows".into() } else { "".into() } }
 #[tauri::command] pub fn get_app_version(app: AppHandle) -> String { app.package_info().version.to_string() }
 

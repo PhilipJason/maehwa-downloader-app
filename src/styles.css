@@ -570,3 +570,26 @@ textarea, [contenteditable="true"], [data-selectable] {
 @media (prefers-reduced-motion:reduce) {
   .app-tooltip { transition:none; transform:none; }
 }
+
+.app-confirm-dialog {
+  width:min(400px, calc(100vw - 32px));
+  border:1px solid var(--line);
+  border-radius:14px;
+  padding:24px;
+  background:var(--surface);
+  color:var(--text);
+  box-shadow:0 16px 48px rgba(0,0,0,.3);
+}
+.app-confirm-dialog::backdrop { background:rgba(0,0,0,.48); }
+.app-confirm-dialog h2 { margin:0; font-size:19px; font-weight:600; }
+.app-confirm-dialog p { margin:9px 0 22px; color:var(--muted); font-size:14px; line-height:1.6; }
+.app-confirm-actions { display:flex; justify-content:flex-end; gap:8px; }
+.app-confirm-actions .button { min-height:36px; }
+.app-confirm-actions .confirm-danger { background:#a4433e; color:white; border-color:#a4433e; }
+
+.folder-picker { display:flex; flex-direction:column; gap:8px; min-width:0; }
+.folder-picker > input { width:100%; min-width:0; }
+.folder-picker-actions { display:flex; flex-wrap:wrap; align-items:center; gap:6px; }
+.folder-picker-actions .button { display:inline-flex; align-items:center; gap:6px; min-height:32px; padding:0 10px; font-size:12px; }
+.folder-picker-actions svg { width:16px; height:16px; flex:none; }
+.folder-picker-actions button:disabled { opacity:.45; cursor:default; }

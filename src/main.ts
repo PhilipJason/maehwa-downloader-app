@@ -4,6 +4,7 @@ import { applyAccent, restoreAccent } from "./accent";
 import { enhanceDropdowns } from "./dropdowns";
 import { mountTitlebar } from "./window-titlebar";
 import { mountTooltips } from "./tooltips";
+import { mountFolderPicker } from "./folder-picker";
 import { sidebarIcon, sidebarToggleIcon } from "./sidebar-icons";
 import { finishStartupSplash } from "./startup-splash";
 import { checkForUpdateNotice } from "./app-updater";
@@ -153,6 +154,7 @@ function bind() {
   root.querySelector<HTMLSelectElement>("#download-media")?.addEventListener("change",()=>updateDownloadFormats());
   root.querySelector<HTMLSelectElement>("#download-concurrency")?.addEventListener("change",event=>void saveDownloadConcurrency(Number((event.currentTarget as HTMLSelectElement).value)));
   if(current==="downloads"){
+    mountFolderPicker(root,"download-path",true);
     const input=root.querySelector<HTMLInputElement>("#download-url");if(input)input.value=pendingDownloadUrl;
     pendingDownloadUrl="";updateDownloadFormats();void loadDownloadConcurrency();
     const queue=mountQueue(root.querySelector<HTMLElement>("#download-queue")!,root.querySelector<HTMLElement>("#queue-feedback")!,setQueueCount);
