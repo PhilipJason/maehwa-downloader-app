@@ -44,6 +44,22 @@ npm.cmd run tauri -- dev
 
 로컬 검색 테스트에는 실행 환경의 `MAEHWA_YOUTUBE_API_KEY`를 설정하세요. 실제 키를 소스나 Git에 넣지 마세요. 빌드 시 같은 환경변수를 사용하면 키가 Rust 바이너리에 포함됩니다.
 
+### 자동 배포
+
+PowerShell에서 프로젝트 폴더를 열고 다음 명령을 실행합니다.
+
+```powershell
+npm.cmd run release
+```
+
+버전 자동 선택, 빌드와 테스트, 변경 기록 갱신, 커밋, 태그 푸시를 진행합니다.
+공개 배포 전 변경 목록을 확인하고 `y`를 입력해야 합니다.
+특정 버전은 `npm.cmd run release -- -Version 0.2.2`, 계획만 확인하려면
+`npm.cmd run release -- -Plan`을 사용하세요.
+새 이미지나 기타 파일은 필요에 따라 먼저 Git에 추가하세요. 이 스크립트는 추적 파일 변경과
+`src`, `scripts`, `.github` 아래의 새 코드 파일을 포함합니다.
+게시 결과는 GitHub Actions와 Releases에서 확인합니다.
+
 ### 빌드와 검사
 
 ```powershell

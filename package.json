@@ -1,11 +1,12 @@
 {
   "name": "maehwa-downloader-app",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.2.1",
   "type": "module",
   "scripts": {
     "dev": "vite",
     "build": "tsc && vite build",
+    "release": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release.ps1",
     "prepare:tools": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/prepare-tools.ps1",
     "preview": "vite preview",
     "tauri": "tauri"

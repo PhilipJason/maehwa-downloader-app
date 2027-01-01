@@ -20,7 +20,7 @@ export function mountTitlebar(navigate: (page: "search" | "settings") => void, t
   const bar = document.createElement("header");
   bar.className = "window-titlebar";
   bar.innerHTML = `
-    <div class="window-brand"><img src="${logo}" alt=""><span><strong>Maehwa</strong> Downloader</span></div>
+    <div class="window-brand"><img src="${logo}" alt=""><span><strong>Maehwa</strong> Deducere</span></div>
     <div class="titlebar-drag-space" aria-hidden="true"></div>
     <div class="titlebar-shortcuts">
       <button type="button" data-title-action="search" aria-label="검색" title="검색">${icon(paths.search)}</button>

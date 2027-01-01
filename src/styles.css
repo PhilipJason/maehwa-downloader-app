@@ -547,3 +547,26 @@ textarea, [contenteditable="true"], [data-selectable] {
 }
 @media(prefers-reduced-motion:reduce) { .filter-chevron { transition:none; } }
 .filter-hint { margin:4px 0; font-size:12px; color:var(--faint); }
+
+.app-tooltip {
+  position:fixed;
+  z-index:10000;
+  pointer-events:none;
+  max-width:min(320px, calc(100vw - 16px));
+  padding:7px 11px;
+  border:1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
+  border-radius:7px;
+  background:var(--surface-2);
+  color:var(--text);
+  box-shadow:0 4px 14px rgba(0,0,0,.24);
+  font:500 12px/1.4 "Noto Sans KR", "DM Sans", sans-serif;
+  overflow-wrap:anywhere;
+  opacity:0;
+  transform:translateY(2px);
+  transition:opacity .12s ease, transform .12s ease;
+}
+.app-tooltip[hidden] { display:none; }
+.app-tooltip.is-visible { opacity:1; transform:translateY(0); }
+@media (prefers-reduced-motion:reduce) {
+  .app-tooltip { transition:none; transform:none; }
+}

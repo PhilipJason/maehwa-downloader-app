@@ -1,7 +1,7 @@
 {
   "$schema": "https://schema.tauri.app/config/2",
-  "productName": "maehwa-downloader-app",
-  "version": "0.2.0",
+  "productName": "Maehwa Deducere",
+  "version": "0.2.1",
   "identifier": "store.maehwa.downloader.app",
   "build": {
     "beforeDevCommand": "npm run dev",
@@ -13,7 +13,7 @@
     "withGlobalTauri": true,
     "windows": [
       {
-        "title": "Maehwa Downloader Desktop",
+        "title": "Maehwa Deducere",
         "decorations": false,
         "width": 800,
         "height": 600,

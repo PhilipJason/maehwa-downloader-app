@@ -163,7 +163,7 @@ function translateText(node:Text) {
 }
 function translateElement(el:Element) {
   const saved=attributes.get(el)??new Map();
-  for(const name of ["placeholder","aria-label","title"]) {
+  for(const name of ["placeholder","aria-label","title","data-tooltip"]) {
     const value=el.getAttribute(name); if(value===null)continue;
     const old=saved.get(name), source=old && old.rendered===value ? old.source : value;
     const rendered=language==="en" ? dictionary[source]??source : source;

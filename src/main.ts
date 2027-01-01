@@ -3,6 +3,7 @@ import { toast } from "./toast";
 import { applyAccent, restoreAccent } from "./accent";
 import { enhanceDropdowns } from "./dropdowns";
 import { mountTitlebar } from "./window-titlebar";
+import { mountTooltips } from "./tooltips";
 import { sidebarIcon, sidebarToggleIcon } from "./sidebar-icons";
 import { finishStartupSplash } from "./startup-splash";
 import { checkForUpdateNotice } from "./app-updater";
@@ -220,6 +221,7 @@ async function refreshQueueCount() {
     setQueueCount(tasks.filter(t=>["queued","preparing","downloading"].includes(t.status)).length);
   } catch { /* The queue page reports connection errors. */ }
 }
+mountTooltips();
 mountTitlebar(page=>{
   current=page;
   render();
