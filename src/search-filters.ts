@@ -3,7 +3,7 @@ export const searchIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentC
 
 export function searchFilterMarkup() {
   return `<details class="search-filters" id="search-filters">
-    <summary>${filterIcon}<span>고급 필터</span><span class="filter-count" hidden></span><span class="filter-chevron">⌄</span></summary>
+    <summary>${filterIcon}<span>고급 필터</span><span class="filter-count" hidden></span><span class="filter-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m4 6 4 4 4-4"/></svg></span></summary>
     <div class="filter-fields">
       <label>영상 길이<select id="filter-duration"><option value="">전체 길이</option><option value="short">4분 미만</option><option value="medium">4~20분</option><option value="long">20분 초과</option></select></label>
       <label>업로드 기간<select id="filter-period"><option value="">전체 기간</option><option value="week">최근 1주</option><option value="month">최근 1개월</option><option value="year">최근 1년</option></select></label>

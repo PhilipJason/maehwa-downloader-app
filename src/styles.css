@@ -405,7 +405,7 @@ select.custom-select-native {
 .custom-select-option[aria-disabled="true"] { opacity:.45; cursor:default; }
 .select-check svg { display:block; width:17px; height:17px; }
 .search-form .custom-select { width:auto; min-width:112px; flex:0 0 auto; }
-.search-form .custom-select-trigger { height:32px; font-size:13px; }
+.search-form .custom-select-trigger { height:32px; border-radius:6px; }
 .pref-control .custom-select { min-width:150px; }
 .history-controls .custom-select { width:auto; min-width:115px; }
 @media (prefers-reduced-motion:reduce) { .custom-select-trigger,.custom-select-arrow svg { transition:none; } }
@@ -504,15 +504,16 @@ textarea, [contenteditable="true"], [data-selectable] {
 .search-symbol svg, .search-filters summary svg { width:20px; height:20px; }
 .search-form .button { min-height:36px; border-radius:6px; padding:0 17px; }
 .search-form .custom-select-trigger { height:34px; border-radius:6px; }
-.search-filters { margin-top:14px; color:var(--muted); }
-.search-filters[hidden] { display:none; }
-.search-filters summary {
+search-filters { margin-top:14px; color:var(--muted); }
+search-filters[hidden] { display:none; }
+search-filters summary {
   display:flex; align-items:center; gap:8px; width:fit-content; cursor:pointer;
   font-size:14px; font-weight:600; list-style:none;
 }
-.search-filters summary::-webkit-details-marker { display:none; }
-.search-filters summary:hover, .search-filters[open] summary { color:var(--accent); }
-.filter-chevron { display:inline-block; transition:transform .18s; }
+search-filters summary::-webkit-details-marker { display:none; }
+search-filters summary:hover, .search-filters[open] summary { color:var(--accent); }
+.filter-chevron { display:inline-grid; place-items:center; width:16px; height:16px; transition:transform .18s; transform-origin:center; }
+.filter-chevron svg { width:16px; height:16px; display:block; }
 .search-filters[open] .filter-chevron { transform:rotate(180deg); }
 .filter-count { background:var(--accent-soft); color:var(--accent); border-radius:20px; padding:1px 7px; font-size:12px; }
 .filter-count[hidden] { display:none; }

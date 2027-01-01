@@ -86,4 +86,63 @@ if (!$name -or !$email) {
 Invoke-ReleaseGit @identity commit -m "Release $Version"
 Invoke-ReleaseGit @identity tag -a "v$Version" -m "Release $Version"
 Invoke-ReleaseGit push --atomic origin main "v$Version"
-Write-Host "v$Version 푸시 완료. GitHub Actions에서 Windows 릴리스를 확인하세요."
+Write-Host "v$Version 태그 푸시 완료. Windows 설치 파일은 아직 게시되지 않았습니다."
+Write-Host 'GitHub Actions 빌드에는 보통 수 분에서 10분 이상 걸릴 수 있습니다. 게시 완료까지 확인합니다.'
+
+$remote = (Invoke-ReleaseGit remote get-url origin).Trim()
+if ($remote -notmatch 'github\.com[/:]([^/]+)/([^/]+?)(?:\.git)?$') {
+  Write-Host 'GitHub 저장소 주소를 확인하지 못했습니다. Actions에서 직접 확인하세요.'
+  exit 0
+}
+$repo = "$($matches[1])/$($matches[2])"
+$sha = (Invoke-ReleaseGit rev-parse HEAD).Trim()
+$actionsUrl = "https://github.com/$repo/actions"
+$releaseUrl = "https://github.com/$repo/releases/tag/v$Version"
+$headers = @{ 'User-Agent'='Maehwa-Release'; Accept='application/vnd.github+json'; 'Cache-Control'='no-cache' }
+$deadline = (Get-Date).AddMinutes(25)
+$started = Get-Date
+$lastStatus = ''
+Write-Host "Actions: $actionsUrl"
+while ((Get-Date) -lt $deadline) {
+  try {
+    $runs = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/actions/workflows/release-windows.yml/runs?event=push&head_sha=$sha&per_page=20" -Headers $headers -TimeoutSec 20
+    $run = @($runs.workflow_runs | Where-Object { $_.head_branch -eq "v$Version" }) | Select-Object -First 1
+    if ($run) {
+      $status = "$($run.status):$($run.conclusion)"
+      if ($status -ne $lastStatus) {
+        Write-Host "Actions 상태 $status"
+        Write-Host $run.html_url
+        $lastStatus = $status
+      }
+      if ($run.status -eq 'completed') {
+        if ($run.conclusion -ne 'success') {
+          throw "RELEASE_FAILED: Windows 빌드가 $($run.conclusion) 상태로 끝났습니다. $($run.html_url)"
+        }
+        $release = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/tags/v$Version" -Headers $headers -TimeoutSec 20
+        $assets = @($release.assets.name)
+        if (!$release.draft -and !$release.prerelease -and ($assets -contains 'latest.json') -and
+          (@($assets | Where-Object { $_ -like '*-setup.exe' }).Count -eq 1) -and
+          (@($assets | Where-Object { $_ -like '*-setup.exe.sig' }).Count -eq 1)) {
+          $manifest = Invoke-RestMethod -Uri "https://github.com/$repo/releases/download/v$Version/latest.json" -Headers $headers -TimeoutSec 20
+          if ($manifest.version -ne $Version) { throw '매니페스트 버전 반영 대기 중' }
+          $installer = @($release.assets | Where-Object { $_.name -like '*-setup.exe' })[0]
+          if ($manifest.platforms.'windows-x86_64'.url -ne $installer.browser_download_url) {
+            throw '매니페스트 설치 파일 주소 불일치'
+          }
+          $null = Invoke-WebRequest -Method Head -Uri $installer.browser_download_url -TimeoutSec 30 -UseBasicParsing
+          Write-Host "배포 완료 v$Version"
+          Write-Host "설치 파일 및 업데이트 매니페스트 확인 $releaseUrl"
+          exit 0
+        }
+      }
+    }
+  } catch {
+    if ($_.Exception.Message -like 'RELEASE_FAILED:*') { throw $_.Exception.Message }
+    Write-Host 'GitHub 상태 조회 또는 게시 확인을 재시도합니다.'
+  }
+  $elapsed = [int]((Get-Date) - $started).TotalMinutes
+  Write-Host "게시 확인 대기 중 · 경과 $elapsed 분"
+  Start-Sleep -Seconds 45
+}
+Write-Host "태그는 푸시됐지만 25분 안에 게시 완료를 확인하지 못했습니다. $actionsUrl"
+exit 1
